@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="nn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SMØREBOM! 🎿</title>
+  <style>
+    :root {
+      --bg-top: #cbe8ff;
+      --bg-bot: #eef8ff;
+      --panel: rgba(255, 255, 255, 0.92);
+      --ink: #13293d;
+      --accent: #d93829;
+      --accent-dark: #a62418;
+      --alpine: #1d4e89;
+      --gold: #e09f1f;
+      --border: #9ec5e5;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 680px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto auto;
+      gap: 6px;
+      align-items: center;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: 0 4px 12px rgba(19, 41, 61, 0.08);
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--alpine);
+    }
+
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon-btn {
+      border: 2px solid var(--alpine);
+      background: #ffffff;
+      color: var(--alpine);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+      background: #e6f2fc;
+    }
+
+    .board-wrap {
+      position: relative;
+      width: min(92vw, 500px);
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid var(--alpine);
+      box-shadow: 0 10px 24px rgba(19, 41, 61, 0.16);
+      touch-action: none;
+      background: #dff2ff;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(19, 41, 61, 0.72);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      border: 3px solid var(--alpine);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    }
+
+    .card h1, .card h2 {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 1.7rem;
+      letter-spacing: 0.02em;
+    }
+
+    .card p {
+      margin: 6px 0 12px;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+
+    .record-pill {
+      display: inline-block;
+      background: #fff5d6;
+      border: 2px solid var(--gold);
+      color: #6b4700;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .btn-secondary {
+      background: #e3f0fb;
+      color: var(--alpine);
+      border: 2px solid var(--alpine);
+    }
+
+    .help-list {
+      text-align: left;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      margin: 10px 0 14px;
+      padding-left: 18px;
+    }
+
+    .mobile-pad {
+      display: none;
+      width: 100%;
+      max-width: 320px;
+      gap: 8px;
+      margin-top: 2px;
+      touch-action: none;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .dpad-btn {
+      height: 54px;
+      border-radius: 12px;
+      border: 2px solid var(--alpine);
+      background: #ffffff;
+      color: var(--alpine);
+      font-size: 1.35rem;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .dpad-btn:active {
+      background: var(--alpine);
+      color: #ffffff;
+      transform: scale(0.96);
+    }
+
+    .dpad-empty {
+      visibility: hidden;
+    }
+
+    @media (pointer: coarse), (max-width: 720px) {
+      .mobile-pad {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .stat-val {
+        font-size: 1.05rem;
+      }
+      .icon-btn {
+        padding: 6px 8px;
+        font-size: 0.8rem;
+      }
+    }
+
+    @media (max-height: 620px) and (orientation: landscape) {
+      .app {
+        flex-direction: row;
+        flex-wrap: wrap;
+        max-width: 920px;
+        justify-content: center;
+      }
+      .board-wrap {
+        width: min(74dvh, 420px);
+      }
+      .mobile-pad {
+        display: flex;
+        max-width: 190px;
+      }
+      .dpad-btn {
+        height: 46px;
+        font-size: 1.15rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hud" aria-label="Speleinformasjon">
+      <div class="stat">
+        <span class="stat-label">POENG</span>
+        <span class="stat-val" id="hudScore">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">REKORD</span>
+        <span class="stat-val" id="hudBest">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">NIVÅ</span>
+        <span class="stat-val" id="hudLevel">1</span>
+      </div>
+      <button type="button" class="icon-btn" id="btnPause" aria-label="Pause">PAUSE</button>
+      <button type="button" class="icon-btn" id="btnSound" aria-label="Lyd">LYD: PÅ</button>
+    </header>
+
+    <main class="board-wrap" id="boardWrap">
+      <canvas id="gameCanvas" width="600" height="600"></canvas>
+
+      <div class="overlay" id="startOverlay">
+        <div class="card">
+          <h1>SMØREBOM! 🎿</h1>
+          <p>Kor langt kjem du før skia eller elgen tek knekken på deg?</p>
+          <div class="record-pill" id="startBest">REKORD: 0 POENG</div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnStart">SPEL!</button>
+            <button type="button" class="btn btn-secondary" id="btnHowTo">SLIK SPELAR DU</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="howToOverlay">
+        <div class="card">
+          <h2>SLIK SPELAR DU 🏔️</h2>
+          <ul class="help-list">
+            <li><strong>Styr løparen:</strong> Piltastar, WASD, sveip eller skjermknappar. Unngå kanten, eige skispor, steinar/snøfonner og elgen.</li>
+            <li><strong>Mat:</strong> Appelsin (10), Kakao (15), Kvikk Lunsj (20), Vaffel (25).</li>
+            <li><strong>Smørebom:</strong> Bakglatte ski gjev høgare fart («NULL FESTE!»), klister gjev lågare fart («KLISTER OVERALT!»).</li>
+            <li><strong>Kvikk Lunsj-rush:</strong> 3 Kvikk Lunsj i same spel gjev 2× poeng og gullspor i 10 sek («PÅSKEFORM!»).</li>
+            <li><strong>Elg &amp; Vaffelfest:</strong> Etter 100 poeng kan elgen dukke opp (kort varsel først). Etter 200 poeng kan det bli Vaffelfest!</li>
+          </ul>
+          <button type="button" class="btn btn-primary" id="btnCloseHowTo">SKJØNNAR!</button>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="pauseOverlay">
+        <div class="card">
+          <h2>PAUSE ⏸️</h2>
+          <p>Ta ein pust i bakken med litt niste.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnResume">HALD FRAM</button>
+            <button type="button" class="btn btn-secondary" id="btnPauseMenu">HOVUDMENY</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="card">
+          <h2>SMØREBOM! 💥</h2>
+          <p id="gameOverScoreText">Poengsum: 0</p>
+          <div class="record-pill" id="gameOverRecordText">Rekord: 0</div>
+          <p id="gameOverQuote"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btnRetry">PRØV IGJEN</button>
+            <button type="button" class="btn btn-secondary" id="btnOverMenu">HOVUDMENY</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <nav class="mobile-pad" aria-label="Retningskontrollar">
+      <div class="dpad-grid">
+        <div class="dpad-empty"></div>
+        <button type="button" class="dpad-btn" data-dir="UP" aria-label="Opp">▲</button>
+        <div class="dpad-empty"></div>
+        <button type="button" class="dpad-btn" data-dir="LEFT" aria-label="Venstre">◀</button>
+        <button type="button" class="dpad-btn" data-dir="DOWN" aria-label="Ned">▼</button>
+        <button type="button" class="dpad-btn" data-dir="RIGHT" aria-label="Høgre">▶</button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASJON OG KONSTANTAR
+    // =========================================================================
+    const GRID_SIZE = 20;
+    const CANVAS_SIZE = 600;
+    const CELL_SIZE = CANVAS_SIZE / GRID_SIZE;
+
+    const STORAGE_BEST_KEY = "smorebom_best_score_v1";
+    const STORAGE_SOUND_KEY = "smorebom_sound_enabled_v1";
+
+    const DIRS = {
+      UP: { x: 0, y: -1, angle: -Math.PI / 2 },
+      DOWN: { x: 0, y: 1, angle: Math.PI / 2 },
+      LEFT: { x: -1, y: 0, angle: Math.PI },
+      RIGHT: { x: 1, y: 0, angle: 0 }
+    };
+
+    const OPPOSITE = {
+      UP: "DOWN",
+      DOWN: "UP",
+      LEFT: "RIGHT",
+      RIGHT: "LEFT"
+    };
+
+    const FOODS = [
+      { type: "orange", name: "Appelsin", points: 10 },
+      { type: "kvikk", name: "Kvikk Lunsj", points: 20 },
+      { type: "kakao", name: "Kakao", points: 15 },
+      { type: "vaffel", name: "Vaffel", points: 25 }
+    ];
+
+    const LEVEL_INTERVALS = {
+      1: 180,
+      2: 150,
+      3: 125,
+      4: 110
+    };
+
+    const MAX_OBSTACLES = 6;
+
+    const COMMENTATOR_LINES = {
+      fast: ["NO GÅR DET UNNA!", "SKIA SKJÆR SOM KNIV I SMØR!", "FULL GASS I LØYPA!"],
+      slow: ["HER VAR DET NULL FESTE!", "KLISTER OVERALT PÅ SKIA!", "DETTE GÅR SEINT, KAR!"],
+      kvikkRush: ["KVIKK LUNSJ ER LOVLEG DOPING!", "PÅSKEFORM I TOPP GIR!", "HEILE BYGDA JUBLAR!"],
+      mooseWarn: ["ELG PÅ VEG INN I LØYPA!", "SJÅ OPP – DET RASLAR I KRATRET!"],
+      mooseActive: ["ELG I LØYPA!", "DER STÅR HAN SOM EIN KONGE!"],
+      waffleFest: ["VAFFELFEST! SYLTETØY OG RØMME!", "HEILE BYGDA JUBLAR!"],
+      obstacle: ["NY HINDRING I LØYPA!", "DET VAR PÅ HENGANDE HÅRET!"],
+      closeCall: ["DET VAR PÅ HENGANDE HÅRET!", "DER GJEKK DET NÆRMAST RETT I GRANHEKKEN!"]
+    };
+
+    const GAME_OVER_QUOTES = [
+      "Du hadde betre glid på kjøkenflisene!",
+      "Elgen vann. Igjen.",
+      "Dette blir det snakka om på butikken!",
+      "Neste gong bør du vurdere truger.",
+      "Smørjeteamet må ta skulda!"
+    ];
+
+    const SNOWFLAKES = Array.from({ length: 28 }, (_, i) => ({
+      x: ((i * 73) % CANVAS_SIZE),
+      y: ((i * 137) % CANVAS_SIZE),
+      r: 1.5 + (i % 3) * 0.9,
+      speed: 14 + (i % 4) * 7,
+      drift: ((i % 5) - 2) * 0.35
+    }));
+
+    const SNOW_MOUNDS = [
+      { x: 95, y: 120, rx: 24, ry: 10 },
+      { x: 470, y: 175, rx: 28, ry: 11 },
+      { x: 140, y: 460, rx: 26, ry: 10 },
+      { x: 455, y: 485, rx: 22, ry: 9 }
+    ];
+
+    // =========================================================================
+    // 2. SPELTILSTAND
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const hudScore = document.getElementById("hudScore");
+    const hudBest = document.getElementById("hudBest");
+    const hudLevel = document.getElementById("hudLevel");
+    const btnPause = document.getElementById("btnPause");
+    const btnSound = document.getElementById("btnSound");
+
+    const startOverlay = document.getElementById("startOverlay");
+    const howToOverlay = document.getElementById("howToOverlay");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+
+    let mode = "MENU"; // MENU | PLAYING | PAUSED | GAMEOVER
+    let score = 0;
+    let bestScore = loadBestScore();
+    let soundEnabled = loadSoundSetting();
+    let level = 1;
+
+    let trail = []; // [{ x, y }] index 0 is head
+    let dir = "RIGHT";
+    let dirQueue = [];
+
+    let food = null; // { x, y, type, points }
+    let waffles = []; // [{ x, y, points }] during Vaffelfest
+    let obstacles = []; // [{ x, y, kind: "rock" | "drift" }]
+    let nextObstacleScore = 50;
+
+    // Special mechanics state
+    let nextSmorbomScore = 65;
+    let smorbomType = null; // "FAST" | "SLOW" | null
+    let smorbomEndsAt = 0;
+
+    let kvikkCount = 0;
+    let kvikkRushUsed = false;
+    let kvikkRushEndsAt = 0;
+
+    let waffleFestActive = false;
+    let waffleFestEndsAt = 0;
+    let waffleFestCooldownUntil = 0;
+
+    let mooseState = "NONE"; // NONE | WARNING | ACTIVE
+    let moosePos = null; // { x, y }
+    let mooseTimerEndsAt = 0;
+    let nextMooseEligibleScore = 100;
+
+    // Visual banners & animations
+    let bannerText = "";
+    let bannerColor = "#d93829";
+    let bannerEndsAt = 0;
+
+    let commentatorText = "";
+    let commentatorAlpha = 0;
+    let commentatorEndsAt = 0;
+
+    let floatingTexts = []; // { x, y, text, createdAt, duration }
+    let shakeUntil = 0;
+    let stepAccumulator = 0;
+    let lastFrameTime = 0;
+    let audioCtx = null;
+
+    // =========================================================================
+    // 3. INPUT-HANDTERING
+    // =========================================================================
+    function enqueueDirection(newDir) {
+      if (mode !== "PLAYING" || !DIRS[newDir]) return;
+      const lastPlanned = dirQueue.length > 0 ? dirQueue[dirQueue.length - 1] : dir;
+      if (newDir === lastPlanned || OPPOSITE[newDir] === lastPlanned) return;
+      if (dirQueue.length < 2) {
+        dirQueue.push(newDir);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d", "m"].includes(key)) {
+        e.preventDefault();
+      }
+      unlockAudio();
+
+      if (key === "m") {
+        toggleSound();
+        return;
+      }
+      if (key === " ") {
+        if (mode === "PLAYING") pauseGame();
+        else if (mode === "PAUSED") resumeGame();
+        return;
+      }
+
+      if (key === "arrowup" || key === "w") enqueueDirection("UP");
+      else if (key === "arrowdown" || key === "s") enqueueDirection("DOWN");
+      else if (key === "arrowleft" || key === "a") enqueueDirection("LEFT");
+      else if (key === "arrowright" || key === "d") enqueueDirection("RIGHT");
+    });
+
+    document.querySelectorAll(".dpad-btn").forEach((btn) => {
+      const handler = (e) => {
+        e.preventDefault();
+        unlockAudio();
+        enqueueDirection(btn.dataset.dir);
+      };
+      btn.addEventListener("pointerdown", handler);
+    });
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const boardWrap = document.getElementById("boardWrap");
+
+    boardWrap.addEventListener("touchstart", (e) => {
+      if (!e.touches || e.touches.length === 0) return;
+      unlockAudio();
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    boardWrap.addEventListener("touchmove", (e) => {
+      if (mode === "PLAYING") e.preventDefault();
+    }, { passive: false });
+
+    boardWrap.addEventListener("touchend", (e) => {
+      if (!e.changedTouches || e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      const threshold = 24;
+      if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        enqueueDirection(dx > 0 ? "RIGHT" : "LEFT");
+      } else {
+        enqueueDirection(dy > 0 ? "DOWN" : "UP");
+      }
+    }, { passive: true });
+
+    document.getElementById("btnStart").addEventListener("click", () => {
+      unlockAudio();
+      startNewGame();
+    });
+    document.getElementById("btnHowTo").addEventListener("click", () => {
+      unlockAudio();
+      howToOverlay.classList.remove("hidden");
+    });
+    document.getElementById("btnCloseHowTo").addEventListener("click", () => {
+      howToOverlay.classList.add("hidden");
+    });
+    document.getElementById("btnPause").addEventListener("click", () => {
+      unlockAudio();
+      if (mode === "PLAYING") pauseGame();
+      else if (mode === "PAUSED") resumeGame();
+    });
+    document.getElementById("btnResume").addEventListener("click", () => {
+      unlockAudio();
+      resumeGame();
+    });
+    document.getElementById("btnPauseMenu").addEventListener("click", () => {
+      unlockAudio();
+      goToMenu();
+    });
+    document.getElementById("btnRetry").addEventListener("click", () => {
+      unlockAudio();
+      startNewGame();
+    });
+    document.getElementById("btnOverMenu").addEventListener("click", () => {
+      unlockAudio();
+      goToMenu();
+    });
+    btnSound.addEventListener("click", () => {
+      unlockAudio();
+      toggleSound();
+    });
+
+    // =========================================================================
+    // 4. OPPDATERING AV SPELTILSTAND
+    // =========================================================================
+    function computeLevel(pts) {
+      if (pts >= 500) return 4;
+      if (pts >= 250) return 3;
+      if (pts >= 100) return 2;
+      return 1;
+    }
+
+    function getStepInterval(now) {
+      const base = LEVEL_INTERVALS[level] || LEVEL_INTERVALS[1];
+      if (smorbomType === "FAST" && now < smorbomEndsAt) {
+        return Math.max(55, Math.round(base * 0.8));
+      }
+      if (smorbomType === "SLOW" && now < smorbomEndsAt) {
+        return Math.round(base * 1.25);
+      }
+      return base;
+    }
+
+    function updateSimulation(now, dtMs) {
+      const dtSec = dtMs / 1000;
+      for (const flake of SNOWFLAKES) {
+        flake.y += flake.speed * dtSec;
+        flake.x += flake.drift * dtSec * 20;
+        if (flake.y > CANVAS_SIZE) {
+          flake.y = -4;
+          flake.x = (flake.x + CANVAS_SIZE) % CANVAS_SIZE;
+        }
+        if (flake.x < 0) flake.x += CANVAS_SIZE;
+        if (flake.x > CANVAS_SIZE) flake.x -= CANVAS_SIZE;
+      }
+
+      floatingTexts = floatingTexts.filter((ft) => now - ft.createdAt < ft.duration);
+
+      if (commentatorText) {
+        const remaining = commentatorEndsAt - now;
+        if (remaining <= 0) {
+          commentatorText = "";
+          commentatorAlpha = 0;
+        } else if (remaining < 450) {
+          commentatorAlpha = Math.max(0, remaining / 450);
+        } else {
+          commentatorAlpha = 1;
+        }
+      }
+
+      if (bannerText && now >= bannerEndsAt) {
+        bannerText = "";
+      }
+
+      if (mode !== "PLAYING") return;
+
+      updateSpecialMechanics(now);
+
+      const interval = getStepInterval(now);
+      stepAccumulator += dtMs;
+      while (stepAccumulator >= interval && mode === "PLAYING") {
+        stepAccumulator -= interval;
+        stepGame(now);
+      }
+    }
+
+    function stepGame(now) {
+      if (dirQueue.length > 0) {
+        dir = dirQueue.shift();
+      }
+
+      const vec = DIRS[dir];
+      const head = trail[0];
+      const nextPos = { x: head.x + vec.x, y: head.y + vec.y };
+
+      if (nextPos.x < 0 || nextPos.x >= GRID_SIZE || nextPos.y < 0 || nextPos.y >= GRID_SIZE) {
+        triggerCrash("kant");
+        return;
+      }
+
+      if (obstacles.some((o) => o.x === nextPos.x && o.y === nextPos.y)) {
+        triggerCrash("hindring");
+        return;
+      }
+
+      if (mooseState === "ACTIVE" && moosePos && moosePos.x === nextPos.x && moosePos.y === nextPos.y) {
+        triggerCrash("elg");
+        return;
+      }
+
+      const eatsMainFood = food && food.x === nextPos.x && food.y === nextPos.y;
+      const waffleIdx = waffles.findIndex((w) => w.x === nextPos.x && w.y === nextPos.y);
+      const eatsWaffle = waffleIdx !== -1;
+      const willGrow = eatsMainFood || eatsWaffle;
+
+      const bodyToCheck = willGrow ? trail : trail.slice(0, -1);
+      if (bodyToCheck.some((seg) => seg.x === nextPos.x && seg.y === nextPos.y)) {
+        triggerCrash("spor");
+        return;
+      }
+
+      trail.unshift(nextPos);
+      if (!willGrow) {
+        trail.pop();
+      }
+
+      if (eatsMainFood) {
+        const mult = (kvikkRushUsed && now < kvikkRushEndsAt) ? 2 : 1;
+        const gained = food.points * mult;
+        addScore(gained, nextPos, now);
+        playCollectSound();
+
+        if (food.type === "kvikk") {
+          kvikkCount += 1;
+          if (kvikkCount >= 3 && !kvikkRushUsed) {
+            activateKvikkRush(now);
+          }
+        }
+
+        spawnFood();
+      }
+
+      if (eatsWaffle) {
+        const w = waffles[waffleIdx];
+        waffles.splice(waffleIdx, 1);
+        const mult = (kvikkRushUsed && now < kvikkRushEndsAt) ? 2 : 1;
+        const gained = w.points * mult;
+        addScore(gained, nextPos, now);
+        playCollectSound();
+      }
+
+      const newLevel = computeLevel(score);
+      if (newLevel > level) {
+        level = newLevel;
+        hudLevel.textContent = String(level);
+        playFanfareSound();
+        showCommentator("HEILE BYGDA JUBLAR!");
+      }
+
+      if (score >= nextObstacleScore) {
+        trySpawnObstacle();
+        nextObstacleScore += 100;
+      }
+    }
+
+    function addScore(points, gridPos, now) {
+      score += points;
+      hudScore.textContent = String(score);
+      if (score > bestScore) {
+        bestScore = score;
+        hudBest.textContent = String(bestScore);
+        saveBestScore(bestScore);
+      }
+      floatingTexts.push({
+        x: (gridPos.x + 0.5) * CELL_SIZE,
+        y: gridPos.y * CELL_SIZE + 8,
+        text: `+${points}`,
+        createdAt: now,
+        duration: 850
+      });
+    }
+
+    // =========================================================================
+    // 5. KOLLISJONSKONTROLL & HJELPEFUNKSJONAR
+    // =========================================================================
+    function isCellOccupied(x, y, includeMoose = true) {
+      if (trail.some((s) => s.x === x && s.y === y)) return true;
+      if (obstacles.some((o) => o.x === x && o.y === y)) return true;
+      if (food && food.x === x && food.y === y) return true;
+      if (waffles.some((w) => w.x === x && w.y === y)) return true;
+      if (includeMoose && moosePos && moosePos.x === x && moosePos.y === y) return true;
+      return false;
+    }
+
+    function getFreeCells(includeMoose = true) {
+      const cells = [];
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          if (!isCellOccupied(x, y, includeMoose)) {
+            cells.push({ x, y });
+          }
+        }
+      }
+      return cells;
+    }
+
+    function isDirectlyAheadOfPlayer(x, y) {
+      const head = trail[0];
+      const vec = DIRS[dir];
+      return head.x + vec.x === x && head.y + vec.y === y;
+    }
+
+    function triggerCrash() {
+      mode = "GAMEOVER";
+      shakeUntil = performance.now() + 340;
+      playCrashSound();
+
+      document.getElementById("gameOverScoreText").textContent = `Poengsum: ${score}`;
+      document.getElementById("gameOverRecordText").textContent = `Rekord: ${bestScore} poeng`;
+      const quote = GAME_OVER_QUOTES[Math.floor(Math.random() * GAME_OVER_QUOTES.length)];
+      document.getElementById("gameOverQuote").textContent = `«${quote}»`;
+      gameOverOverlay.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 6. GENERERING AV MAT OG HINDRINGAR
+    // =========================================================================
+    function spawnFood() {
+      const free = getFreeCells(true);
+      if (free.length === 0) {
+        food = null;
+        return;
+      }
+      const spot = free[Math.floor(Math.random() * free.length)];
+      const template = FOODS[Math.floor(Math.random() * FOODS.length)];
+      food = {
+        x: spot.x,
+        y: spot.y,
+        type: template.type,
+        name: template.name,
+        points: template.points
+      };
+    }
+
+    function trySpawnObstacle() {
+      if (obstacles.length >= MAX_OBSTACLES) return;
+      const head = trail[0];
+      const maxAttempts = 60;
+
+      for (let i = 0; i < maxAttempts; i++) {
+        const x = Math.floor(Math.random() * GRID_SIZE);
+        const y = Math.floor(Math.random() * GRID_SIZE);
+        if (isCellOccupied(x, y, true)) continue;
+        if (isDirectlyAheadOfPlayer(x, y)) continue;
+        const dist = Math.abs(x - head.x) + Math.abs(y - head.y);
+        if (dist < 3) continue;
+
+        const kind = Math.random() < 0.5 ? "rock" : "drift";
+        obstacles.push({ x, y, kind });
+        showCommentator(pickRandom(COMMENTATOR_LINES.obstacle));
+        return;
+      }
+    }
+
+    // =========================================================================
+    // 7. SPESIALMEKANIKKAR
+    // =========================================================================
+    function updateSpecialMechanics(now) {
+      if (smorbomType && now >= smorbomEndsAt) {
+        smorbomType = null;
+      }
+
+      if (!smorbomType && score >= nextSmorbomScore) {
+        const isFast = Math.random() < 0.5;
+        smorbomType = isFast ? "FAST" : "SLOW";
+        smorbomEndsAt = now + 5000;
+        nextSmorbomScore = score + 65 + Math.floor(Math.random() * 55);
+
+        if (isFast) {
+          showBanner("NULL FESTE!", "#d93829", now + 2200);
+          showCommentator(pickRandom(COMMENTATOR_LINES.fast));
+        } else {
+          showBanner("KLISTER OVERALT!", "#7a4912", now + 2200);
+          showCommentator(pickRandom(COMMENTATOR_LINES.slow));
+        }
+        playFanfareSound();
+      }
+
+      if (kvikkRushUsed && kvikkRushEndsAt > 0 && now >= kvikkRushEndsAt) {
+        kvikkRushEndsAt = 0;
+      }
+
+      if (mooseState === "NONE" && score >= nextMooseEligibleScore && Math.random() < 0.012) {
+        const spot = findSafeMooseSpot();
+        if (spot) {
+          moosePos = spot;
+          mooseState = "WARNING";
+          mooseTimerEndsAt = now + 1500;
+          nextMooseEligibleScore = score + 80;
+          showCommentator(pickRandom(COMMENTATOR_LINES.mooseWarn));
+        }
+      } else if (mooseState === "WARNING" && now >= mooseTimerEndsAt) {
+        mooseState = "ACTIVE";
+        mooseTimerEndsAt = now + 10000;
+        playFanfareSound();
+        showCommentator(pickRandom(COMMENTATOR_LINES.mooseActive));
+      } else if (mooseState === "ACTIVE" && now >= mooseTimerEndsAt) {
+        mooseState = "NONE";
+        moosePos = null;
+      }
+
+      const busyWithMajorEvent =
+        Boolean(smorbomType) ||
+        (kvikkRushUsed && now < kvikkRushEndsAt) ||
+        mooseState !== "NONE" ||
+        waffleFestActive;
+
+      if (
+        !busyWithMajorEvent &&
+        score >= 200 &&
+        now >= waffleFestCooldownUntil &&
+        Math.random() < 0.008
+      ) {
+        startWaffleFest(now);
+      }
+
+      if (waffleFestActive && now >= waffleFestEndsAt) {
+        waffleFestActive = false;
+        waffles = [];
+        waffleFestCooldownUntil = now + 16000;
+      }
+    }
+
+    function activateKvikkRush(now) {
+      kvikkRushUsed = true;
+      kvikkRushEndsAt = now + 10000;
+      showBanner("PÅSKEFORM!", "#c98200", now + 2600);
+      showCommentator(pickRandom(COMMENTATOR_LINES.kvikkRush));
+      playFanfareSound();
+    }
+
+    function findSafeMooseSpot() {
+      const free = getFreeCells(false);
+      const candidates = free.filter((c) => !isDirectlyAheadOfPlayer(c.x, c.y));
+      if (candidates.length === 0) return null;
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function startWaffleFest(now) {
+      const free = getFreeCells(true);
+      if (free.length < 3) return;
+      waffles = [];
+      const pool = [...free];
+      for (let i = 0; i < 3; i++) {
+        const idx = Math.floor(Math.random() * pool.length);
+        const cell = pool.splice(idx, 1)[0];
+        waffles.push({ x: cell.x, y: cell.y, points: 50 });
+      }
+      waffleFestActive = true;
+      waffleFestEndsAt = now + 5000;
+      showBanner("VAFFELFEST!", "#b85d19", now + 2200);
+      showCommentator(pickRandom(COMMENTATOR_LINES.waffleFest));
+      playFanfareSound();
+    }
+
+    function showBanner(text, color, endsAt) {
+      bannerText = text;
+      bannerColor = color;
+      bannerEndsAt = endsAt;
+    }
+
+    function showCommentator(text) {
+      commentatorText = text;
+      commentatorAlpha = 1;
+      commentatorEndsAt = performance.now() + 2600;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // =========================================================================
+    // 8. CANVAS-TEIKNING
+    // =========================================================================
+    function renderGame(now) {
+      ctx.save();
+
+      if (now < shakeUntil) {
+        const mag = 6;
+        const sx = (Math.random() * 2 - 1) * mag;
+        const sy = (Math.random() * 2 - 1) * mag;
+        ctx.translate(sx, sy);
+      }
+
+      drawBackground();
+      drawSkiTrail(now);
+      drawObstacles();
+      drawFood(now);
+      drawWaffles(now);
+      drawMoose(now);
+      drawSkier(now);
+      drawSnowflakes();
+      drawFloatingTexts(now);
+      drawHUDCallouts(now);
+
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_SIZE);
+      grad.addColorStop(0, "#d7eeff");
+      grad.addColorStop(0.32, "#eef8ff");
+      grad.addColorStop(1, "#ffffff");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      ctx.fillStyle = "#b7d6f2";
+      ctx.beginPath();
+      ctx.moveTo(0, 125);
+      ctx.lineTo(110, 48);
+      ctx.lineTo(220, 118);
+      ctx.lineTo(345, 36);
+      ctx.lineTo(475, 115);
+      ctx.lineTo(600, 56);
+      ctx.lineTo(600, 145);
+      ctx.lineTo(0, 145);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#e3f2fd";
+      for (const m of SNOW_MOUNDS) {
+        ctx.beginPath();
+        ctx.ellipse(m.x, m.y, m.rx, m.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = 0; i < 8; i++) {
+        const y = 34 + i * 74;
+        drawPineTree(16, y, 0.82);
+        drawPineTree(CANVAS_SIZE - 16, y + 24, 0.82);
+      }
+    }
+
+    function drawPineTree(cx, baseY, scale) {
+      ctx.save();
+      ctx.translate(cx, baseY);
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = "#6d4c41";
+      ctx.fillRect(-3, 4, 6, 10);
+
+      ctx.fillStyle = "#2d6a4f";
+      for (let tier = 0; tier < 3; tier++) {
+        const yTop = -18 + tier * 8;
+        const w = 11 + tier * 4;
+        ctx.beginPath();
+        ctx.moveTo(0, yTop);
+        ctx.lineTo(-w, yTop + 12);
+        ctx.lineTo(w, yTop + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawSkiTrail(now) {
+      if (trail.length < 2) return;
+      const isGold = kvikkRushUsed && now < kvikkRushEndsAt;
+      ctx.save();
+      ctx.strokeStyle = isGold ? "#d49400" : "#163a63";
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const offsets = [-4.5, 4.5];
+      for (const off of offsets) {
+        ctx.beginPath();
+        for (let i = 0; i < trail.length; i++) {
+          const pt = trail[i];
+          const prev = trail[Math.max(0, i - 1)];
+          const next = trail[Math.min(trail.length - 1, i + 1)];
+          const dx = next.x - prev.x;
+          const dy = next.y - prev.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+
+          const px = (pt.x + 0.5) * CELL_SIZE + nx * off;
+          const py = (pt.y + 0.5) * CELL_SIZE + ny * off;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawObstacles() {
+      for (const obs of obstacles) {
+        const cx = (obs.x + 0.5) * CELL_SIZE;
+        const cy = (obs.y + 0.5) * CELL_SIZE;
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        if (obs.kind === "rock") {
+          ctx.fillStyle = "#6c757d";
+          ctx.beginPath();
+          ctx.moveTo(-10, 7);
+          ctx.lineTo(-11, -3);
+          ctx.lineTo(-3, -10);
+          ctx.lineTo(8, -8);
+          ctx.lineTo(11, 5);
+          ctx.lineTo(2, 10);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = "#495057";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#8ab6db";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(-5, 3, 7, Math.PI * 0.8, Math.PI * 1.95);
+          ctx.arc(4, 2, 8.5, Math.PI * 1.05, Math.PI * 0.15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawFood(now) {
+      if (!food) return;
+      const pulse = 1 + 0.1 * Math.sin(now / 150);
+      const cx = (food.x + 0.5) * CELL_SIZE;
+      const cy = (food.y + 0.5) * CELL_SIZE;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(pulse, pulse);
+
+      if (food.type === "orange") {
+        ctx.fillStyle = "#f77f00";
+        ctx.beginPath();
+        ctx.arc(0, 1, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#2b9348";
+        ctx.beginPath();
+        ctx.ellipse(2, -9, 4.5, 2.2, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (food.type === "kvikk") {
+        ctx.fillStyle = "#d62828";
+        ctx.fillRect(-10, -6, 20, 12);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-10, -6, 20, 12);
+        ctx.fillStyle = "#fcbf49";
+        ctx.fillRect(-7, -2, 14, 4);
+      } else if (food.type === "kakao") {
+        ctx.fillStyle = "#6f4e37";
+        ctx.beginPath();
+        ctx.roundRect(-8, -7, 15, 15, 3);
+        ctx.fill();
+        ctx.strokeStyle = "#6f4e37";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(7, 0, 4, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-6, -9, 11, 3);
+      } else {
+        drawWaffleShape(0, 0);
+      }
+
+      ctx.restore();
+    }
+
+    function drawWaffles(now) {
+      const pulse = 1 + 0.12 * Math.sin(now / 120);
+      for (const w of waffles) {
+        const cx = (w.x + 0.5) * CELL_SIZE;
+        const cy = (w.y + 0.5) * CELL_SIZE;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(pulse, pulse);
+        drawWaffleShape(0, 0);
+        ctx.restore();
+      }
+    }
+
+    function drawWaffleShape(x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = "#e09f3e";
+      ctx.strokeStyle = "#9e5a14";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        const px = Math.cos(a) * 10.5;
+        const py = Math.sin(a) * 10.5;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#c1121f";
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawMoose(now) {
+      if (mooseState === "NONE" || !moosePos) return;
+      const cx = (moosePos.x + 0.5) * CELL_SIZE;
+      const cy = (moosePos.y + 0.5) * CELL_SIZE;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (mooseState === "WARNING") {
+        const blink = 0.45 + 0.45 * Math.sin(now / 90);
+        ctx.globalAlpha = blink;
+        ctx.strokeStyle = "#d93829";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(-12, -12, 24, 24);
+        ctx.fillStyle = "#d93829";
+        ctx.font = "bold 16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("!", 0, 1);
+        ctx.restore();
+        return;
+      }
+
+      ctx.fillStyle = "#6f4518";
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 11, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(0, -6, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#ddb892";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-4, -10);
+      ctx.lineTo(-9, -16);
+      ctx.moveTo(-6, -13);
+      ctx.lineTo(-10, -11);
+      ctx.moveTo(4, -10);
+      ctx.lineTo(9, -16);
+      ctx.moveTo(6, -13);
+      ctx.lineTo(10, -11);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawSkier(now) {
+      if (trail.length === 0) return;
+      const head = trail[0];
+      const cx = (head.x + 0.5) * CELL_SIZE;
+      const cy = (head.y + 0.5) * CELL_SIZE;
+      const angle = DIRS[dir].angle;
+      const poleSwing = Math.sin(now / 95) * 4.5;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+
+      ctx.strokeStyle = "#1d3557";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-13, -6);
+      ctx.lineTo(14, -6);
+      ctx.moveTo(-13, 6);
+      ctx.lineTo(14, 6);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#333333";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-2 + poleSwing, -11);
+      ctx.lineTo(6 + poleSwing, -5);
+      ctx.moveTo(-2 - poleSwing, 11);
+      ctx.lineTo(6 - poleSwing, 5);
+      ctx.stroke();
+
+      ctx.fillStyle = "#1d4e89";
+      ctx.beginPath();
+      ctx.ellipse(-1, 0, 7.5, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#d93829";
+      ctx.beginPath();
+      ctx.arc(2, 0, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawSnowflakes() {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      for (const f of SNOWFLAKES) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawFloatingTexts(now) {
+      ctx.save();
+      ctx.font = "900 15px sans-serif";
+      ctx.textAlign = "center";
+      for (const ft of floatingTexts) {
+        const progress = (now - ft.createdAt) / ft.duration;
+        const alpha = Math.max(0, 1 - progress);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = "#13293d";
+        ctx.fillText(ft.text, ft.x, ft.y - progress * 22);
+      }
+      ctx.restore();
+    }
+
+    function drawHUDCallouts() {
+      if (bannerText) {
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+        ctx.strokeStyle = bannerColor;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(CANVAS_SIZE / 2 - 135, 16, 270, 34, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = bannerColor;
+        ctx.font = "900 16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(bannerText, CANVAS_SIZE / 2, 33);
+        ctx.restore();
+      }
+
+      if (commentatorText && commentatorAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = commentatorAlpha;
+        ctx.fillStyle = "rgba(19, 41, 61, 0.86)";
+        ctx.beginPath();
+        ctx.roundRect(CANVAS_SIZE / 2 - 185, CANVAS_SIZE - 44, 370, 30, 8);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`🎙️ ${commentatorText}`, CANVAS_SIZE / 2, CANVAS_SIZE - 29);
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 9. LYD (WEB AUDIO API)
+    // =========================================================================
+    function unlockAudio() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      } catch (_) {}
+    }
+
+    function playTone(freq, duration, type = "sine", startOffset = 0, gainPeak = 0.12) {
+      if (!soundEnabled || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime + startOffset;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (_) {}
+    }
+
+    function playCollectSound() {
+      playTone(660, 0.09, "triangle", 0, 0.12);
+      playTone(880, 0.11, "triangle", 0.06, 0.11);
+    }
+
+    function playFanfareSound() {
+      playTone(523.25, 0.11, "triangle", 0, 0.12);
+      playTone(659.25, 0.11, "triangle", 0.09, 0.12);
+      playTone(783.99, 0.18, "triangle", 0.18, 0.13);
+    }
+
+    function playCrashSound() {
+      playTone(190, 0.18, "sawtooth", 0, 0.14);
+      playTone(115, 0.28, "sawtooth", 0.12, 0.14);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      saveSoundSetting(soundEnabled);
+      updateSoundButton();
+      if (soundEnabled) unlockAudio();
+    }
+
+    function updateSoundButton() {
+      btnSound.textContent = soundEnabled ? "LYD: PÅ" : "LYD: AV";
+    }
+
+    // =========================================================================
+    // 10. START, PAUSE, RESTART OG REKORDLAGRING
+    // =========================================================================
+    function loadBestScore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_BEST_KEY);
+        const parsed = parseInt(raw, 10);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function saveBestScore(val) {
+      try {
+        localStorage.setItem(STORAGE_BEST_KEY, String(val));
+      } catch (_) {}
+    }
+
+    function loadSoundSetting() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SOUND_KEY);
+        return raw === null ? true : raw === "true";
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function saveSoundSetting(enabled) {
+      try {
+        localStorage.setItem(STORAGE_SOUND_KEY, String(enabled));
+      } catch (_) {}
+    }
+
+    function resetGameState() {
+      score = 0;
+      level = 1;
+      dir = "RIGHT";
+      dirQueue = [];
+      trail = [
+        { x: 6, y: 10 },
+        { x: 5, y: 10 },
+        { x: 4, y: 10 }
+      ];
+      obstacles = [];
+      waffles = [];
+      floatingTexts = [];
+      nextObstacleScore = 50;
+
+      nextSmorbomScore = 65;
+      smorbomType = null;
+      smorbomEndsAt = 0;
+
+      kvikkCount = 0;
+      kvikkRushUsed = false;
+      kvikkRushEndsAt = 0;
+
+      waffleFestActive = false;
+      waffleFestEndsAt = 0;
+      waffleFestCooldownUntil = 0;
+
+      mooseState = "NONE";
+      moosePos = null;
+      mooseTimerEndsAt = 0;
+      nextMooseEligibleScore = 100;
+
+      bannerText = "";
+      commentatorText = "";
+      commentatorAlpha = 0;
+      stepAccumulator = 0;
+
+      hudScore.textContent = "0";
+      hudLevel.textContent = "1";
+      hudBest.textContent = String(bestScore);
+      spawnFood();
+    }
+
+    function hideAllOverlays() {
+      startOverlay.classList.add("hidden");
+      howToOverlay.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+    }
+
+    function startNewGame() {
+      resetGameState();
+      hideAllOverlays();
+      mode = "PLAYING";
+      btnPause.textContent = "PAUSE";
+      showCommentator("KLAR, FERDIG, GÅ I LØYPA!");
+    }
+
+    function pauseGame() {
+      if (mode !== "PLAYING") return;
+      mode = "PAUSED";
+      btnPause.textContent = "HALD FRAM";
+      pauseOverlay.classList.remove("hidden");
+    }
+
+    function resumeGame() {
+      if (mode !== "PAUSED") return;
+      mode = "PLAYING";
+      btnPause.textContent = "PAUSE";
+      pauseOverlay.classList.add("hidden");
+      lastFrameTime = performance.now();
+    }
+
+    function goToMenu() {
+      mode = "MENU";
+      btnPause.textContent = "PAUSE";
+      hideAllOverlays();
+      document.getElementById("startBest").textContent = `REKORD: ${bestScore} POENG`;
+      startOverlay.classList.remove("hidden");
+      resetGameState();
+    }
+
+    function loop(now) {
+      if (!lastFrameTime) lastFrameTime = now;
+      const dtMs = Math.min(100, Math.max(0, now - lastFrameTime));
+      lastFrameTime = now;
+
+      updateSimulation(now, dtMs);
+      renderGame(now);
+
+      requestAnimationFrame(loop);
+    }
+
+    hudBest.textContent = String(bestScore);
+    document.getElementById("startBest").textContent = `REKORD: ${bestScore} POENG`;
+    updateSoundButton();
+    resetGameState();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
