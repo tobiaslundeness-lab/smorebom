@@ -244,6 +244,10 @@
     }
 
     @media (pointer: coarse), (max-width: 720px) {
+      body {
+        justify-content: flex-start;
+        padding-top: 6px;
+      }
       .mobile-pad {
         display: flex;
         flex-direction: column;
@@ -322,6 +326,7 @@
             <li><strong>Smørebom:</strong> Bakglatte ski gjev høgare fart («NULL FESTE!»), klister gjev lågare fart («KLISTER OVERALT!»).</li>
             <li><strong>Kvikk Lunsj-rush:</strong> 3 Kvikk Lunsj i same spel gjev 2× poeng og gullspor i 10 sek («PÅSKEFORM!»).</li>
             <li><strong>Elg &amp; Vaffelfest:</strong> Etter 100 poeng kan elgen dukke opp (kort varsel først). Etter 200 poeng kan det bli Vaffelfest!</li>
+            <li><strong>Tåke:</strong> Stundom legg det seg tjukk tåke over fjellet med dårlegare sikt rundt løparen.</li>
           </ul>
           <button type="button" class="btn btn-primary" id="btnCloseHowTo">SKJØNNAR!</button>
         </div>
@@ -413,7 +418,8 @@
       mooseActive: ["ELG I LØYPA!", "DER STÅR HAN SOM EIN KONGE!"],
       waffleFest: ["VAFFELFEST! SYLTETØY OG RØMME!", "HEILE BYGDA JUBLAR!"],
       obstacle: ["NY HINDRING I LØYPA!", "DET VAR PÅ HENGANDE HÅRET!"],
-      closeCall: ["DET VAR PÅ HENGANDE HÅRET!", "DER GJEKK DET NÆRMAST RETT I GRANHEKKEN!"]
+      closeCall: ["DET VAR PÅ HENGANDE HÅRET!", "DER GJEKK DET NÆRMAST RETT I GRANHEKKEN!"],
+      fog: ["SKODDE I LØYPA – INGEN SIKT!", "KOR ER LØYPA?!", "TÅKA LIGG TJUKK SOM GRØT!"]
     };
 
     const GAME_OVER_QUOTES = [
@@ -488,6 +494,11 @@
     let moosePos = null; // { x, y }
     let mooseTimerEndsAt = 0;
     let nextMooseEligibleScore = 100;
+
+    let fogActive = false;
+    let fogEndsAt = 0;
+    let fogCooldownUntil = 0;
+    let fogAlpha = 0;
 
     // Visual banners & animations
     let bannerText = "";
@@ -902,6 +913,20 @@
         moosePos = null;
       }
 
+      // Fog (tåke) after 40 points
+      if (!fogActive && score >= 40 && now >= fogCooldownUntil && Math.random() < 0.008) {
+        fogActive = true;
+        fogEndsAt = now + 7000;
+        showBanner("TÅKE!", "#4f6d8a", now + 2000);
+        showCommentator(pickRandom(COMMENTATOR_LINES.fog));
+      } else if (fogActive && now >= fogEndsAt) {
+        fogActive = false;
+        fogCooldownUntil = now + 14000;
+      }
+
+      const targetFogAlpha = fogActive ? 0.88 : 0;
+      fogAlpha += (targetFogAlpha - fogAlpha) * 0.06;
+
       const busyWithMajorEvent =
         Boolean(smorbomType) ||
         (kvikkRushUsed && now < kvikkRushEndsAt) ||
@@ -993,6 +1018,7 @@
       drawMoose(now);
       drawSkier(now);
       drawSnowflakes();
+      drawFogOverlay();
       drawFloatingTexts(now);
       drawHUDCallouts(now);
 
@@ -1310,6 +1336,23 @@
       ctx.restore();
     }
 
+    function drawFogOverlay() {
+      if (fogAlpha < 0.02 || trail.length === 0) return;
+      const head = trail[0];
+      const cx = (head.x + 0.5) * CELL_SIZE;
+      const cy = (head.y + 0.5) * CELL_SIZE;
+
+      ctx.save();
+      const grad = ctx.createRadialGradient(cx, cy, 52, cx, cy, 200);
+      grad.addColorStop(0, "rgba(218, 232, 244, 0)");
+      grad.addColorStop(0.55, `rgba(210, 224, 236, ${fogAlpha * 0.72})`);
+      grad.addColorStop(1, `rgba(196, 212, 226, ${fogAlpha})`);
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      ctx.restore();
+    }
+
     function drawFloatingTexts(now) {
       ctx.save();
       ctx.font = "900 15px sans-serif";
@@ -1488,6 +1531,11 @@
       moosePos = null;
       mooseTimerEndsAt = 0;
       nextMooseEligibleScore = 100;
+
+      fogActive = false;
+      fogEndsAt = 0;
+      fogCooldownUntil = 0;
+      fogAlpha = 0;
 
       bannerText = "";
       commentatorText = "";
